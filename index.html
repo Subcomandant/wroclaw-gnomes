@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Гномы Вроцлава</title>
+<meta name="claude:search" content="Интерактивная карта гномов Вроцлава (wrocławskie krasnale): сотни фигурок на карте города, готовые и свои пешие маршруты поиска, отметки «нашёл», фотоальбом находок. Жёлтая шапка, светлая карта улиц, гномы в красных колпаках. Профиль с аватаркой-гномом и смешным именем. Галерея с избранным, мастерская своих гномов, рейтинг охотников. Челлендж на 2–3 команды по коду игры. Десять языков: русский, українська, polski, English, Deutsch, español, italiano, 中文, 日本語, 한국어. Похоже на квест или геокешинг, dwarf hunt map.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#241c2b);--ink:light-dark(#2b1620,#f7eef2);--dim:light-dark(#6d5560,#c0adb8);--line:light-dark(#e6dbe0,#43364b);--soft:light-dark(#fff3c9,#3a2d3f);--sun:#ffc82e;--red:light-dark(#cf2f26,#ff6a5c);--redbg:#cf2f26;
+--land:light-dark(#fbf8f2,#1d1624);--water:light-dark(#a9d8ea,#234357);--green:light-dark(#d5e8bd,#263a2e);--bld:light-dark(#eadccb,#33283b);--road:light-dark(#ffffff,#4a3d53);--edge:light-dark(#dccfc2,#2a2031);--foot:light-dark(#d9c6b4,#4a3d53);--lab:light-dark(#5d4650,#d9c8d2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto}
+h1,h2,h3,p{margin:0}h2{font-size:24px;line-height:1.1;font-weight:800}h3{font-size:17px;font-weight:700;line-height:1.25}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:none;font-weight:500;text-decoration:none;color:var(--ink)}
+.btn.go{background:var(--redbg);border-color:var(--redbg);color:#fff;font-weight:700}.btn.on{background:var(--sun);border-color:var(--sun);color:#2b1620}
+.btn:disabled{opacity:.5}:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.dim{color:var(--dim);font-size:14px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.col{display:grid;gap:14px}
+input[type=text],input[type=search],input[type=date],select,textarea{width:100%;min-height:44px;padding:9px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px}
+label{font-weight:500}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--sun);color:#2b1620;display:flex;align-items:center;gap:10px;padding:6px 14px;min-height:56px;z-index:5}
+#meb{width:46px;height:46px;flex:none;border:2px solid #2b1620;border-radius:50%;padding:0;overflow:hidden;background:#fff}#meb svg{width:100%;height:112%;display:block}h1{font-size:20px;font-weight:800;line-height:1.05}header p{font-size:14px;line-height:1.25}@media(max-width:430px){h1{font-size:17px}header p{font-size:13px}}
+.sp{flex:1}#lang{width:auto;max-width:116px;background:transparent;border-color:#2b162040;padding:6px 8px;font-weight:500}#lang option{background:#fff;color:#2b1620}header claude-share{--claude-color:#2b1620;--claude-background:transparent}
+main{position:relative;overflow:hidden;background:var(--land)}
+canvas{position:absolute;touch-action:none}#base{transform-origin:0 0}#over{inset:0;width:100%;height:100%;cursor:grab}
+#tools{position:absolute;right:12px;top:12px;display:grid;gap:8px}
+#tools button{width:44px;height:44px;border-radius:12px;border:0;background:var(--bg);box-shadow:0 1px 5px #0004;font-size:22px;font-weight:700;padding:0;display:grid;place-items:center}
+#hint{position:absolute;left:12px;right:68px;top:12px;display:flex}#hint>div{background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:15px;display:flex;gap:12px;align-items:center}
+#hint button{border:0;background:var(--sun);color:#2b1620;border-radius:9px;min-height:36px;padding:4px 12px;font-weight:700}
+#osm{position:absolute;right:6px;bottom:4px;font-size:13px;color:var(--lab);background:color-mix(in srgb,var(--bg) 75%,transparent);padding:1px 6px;border-radius:6px}
+#osm a{color:inherit}
+#load{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;background:var(--land)}#load progress{width:220px;accent-color:var(--redbg)}
+#sheet{position:absolute;left:0;right:0;bottom:0;max-height:66%;overflow:auto;overscroll-behavior:contain;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -3px 18px #0003;padding:18px 16px 22px}
+#sheet.tall{max-height:none;top:0;border-radius:0}
+nav{display:grid;grid-template-columns:1fr 1fr 1.25fr 1fr 1fr;background:var(--bg);border-top:1px solid var(--line);z-index:5}
+nav button{border:0;background:none;min-height:58px;padding:4px 2px;font-size:13px;font-weight:500;color:var(--dim);display:grid;justify-items:center;align-content:center;gap:3px}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current=true]{color:var(--red);font-weight:700}
+nav #add{background:var(--redbg);color:#fff;margin:6px 4px;border-radius:14px;font-weight:700;min-height:0}
+@media(min-width:900px){body{grid-template-rows:auto auto 1fr;grid-template-columns:400px 1fr}header{grid-column:1}nav{grid-row:2;grid-column:1;border:0;border-bottom:1px solid var(--line)}main{grid-column:2;grid-row:1/4}
+#side{grid-column:1;grid-row:3;overflow:hidden;position:relative}#side #sheet{position:absolute;inset:0;max-height:none;border-radius:0;box-shadow:none}}
+@media(max-width:899px){#side{display:none}}
+</style>
+<header>
+<button id="meb"></button>
+<div><h1 data-i="Гномы Вроцлава">Гномы Вроцлава</h1><p id="prog"></p></div><div class="sp"></div><select id="lang" data-al="Язык"></select><claude-share></claude-share>
+</header>
+<main id="main"><canvas id="base"></canvas><canvas id="over" tabindex="0" role="application" data-al="Карта гномов. Список гномов есть на вкладке «Гномы»"></canvas>
+<div id="hint"></div>
+<div id="tools"><button id="zin" data-al="Приблизить">+</button><button id="zout" data-al="Отдалить">−</button><button id="home" data-al="К Рынку"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9H4z"/></svg></button><button id="me" data-al="Указать, где я"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="6"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg></button></div>
+<div id="osm">© <a href="https://www.openstreetmap.org/copyright" data-i="участники OpenStreetMap">участники OpenStreetMap</a></div>
+<div id="load"><b data-i="Гномы выходят на карту">Гномы выходят на карту</b><progress id="pg" max="100" value="0"></progress></div>
+<section id="sheet" aria-live="polite" hidden></section></main>
+<div id="side"></div>
+<nav>
+<button data-t="map"><svg viewBox="0 0 24 24"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14m6-12v14"/></svg><span data-i="Карта">Карта</span></button>
+<button data-t="routes"><svg viewBox="0 0 24 24"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h8"/></svg><span data-i="Маршруты">Маршруты</span></button>
+<button id="add"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span data-i="Нашёл!">Нашёл!</span></button>
+<button data-t="list"><svg viewBox="0 0 24 24"><path d="M12 3C9 7 7 10 6.5 13h11C17 10 15 7 12 3ZM7 13c0 5 2 8 5 8s5-3 5-8"/></svg><span data-i="Гномы">Гномы</span></button>
+<button data-t="album"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5"/></svg><span data-i="Альбом">Альбом</span></button>
+</nav>
+<input type="file" id="file" accept="image/*" hidden>
+<style>
+.card{display:grid;gap:6px;width:100%;text-align:start;border:0;border-radius:16px;background:var(--soft);padding:14px}
+.card .n{font-weight:700;color:var(--red);font-size:15px}
+.li{display:flex;gap:12px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);background:none;text-align:start;padding:9px 0;min-height:56px}
+.li>span:nth-child(2){flex:1}.li b{display:block;font-weight:500}.num{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:var(--redbg);color:#fff;flex:none}.num.y{background:var(--sun);color:#2b1620}.num.o{background:var(--line);color:var(--ink)}
+.top{display:flex;gap:10px;align-items:start}.top>div{flex:1}.x{border:0;background:var(--soft);width:44px;height:44px;border-radius:50%;font-size:22px;flex:none}
+.ph{display:flex;gap:8px;overflow-x:auto}.ph img{height:170px;border-radius:12px;max-width:85%;object-fit:cover}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}.grid button{border:0;background:var(--soft);border-radius:14px;padding:0;overflow:hidden;text-align:start}.grid img,.grid .no{width:100%;aspect-ratio:1;object-fit:cover;display:grid;place-items:center;background:var(--sun)}.grid .no svg{width:60%}.grid span{display:block;padding:8px 10px 10px;font-size:14px;font-weight:500}
+.big{font-size:44px;font-weight:800;line-height:1}.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--sun)}
+.stats{display:flex;gap:22px}.stats b{display:block;font-size:24px;font-weight:800;line-height:1.1}
+.li>.face{flex:none!important}.made{position:relative;display:grid}.made>div:first-child{background:var(--soft);border-radius:14px;overflow:hidden}.made svg{display:block;width:100%}.made .hx{position:absolute;right:4px;top:4px;width:44px;height:44px;border-radius:50%;background:var(--bg);color:var(--red);font-size:22px;text-align:center;line-height:1}.grid.sm{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}.no.off{position:relative;background:var(--line)!important;color:var(--ink)}.no.off svg{width:42%!important;opacity:.4;filter:grayscale(1)}.no.off small{position:absolute;bottom:6px;font-size:13px}.labtop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center}
+.face{display:inline-block;border-radius:50%;overflow:hidden;flex:none;border:2px solid var(--line)}.face svg{width:100%;height:112%;display:block}.hero{display:grid;grid-template-columns:130px 1fr;gap:16px;align-items:center}#mav{border-radius:20px;overflow:hidden}#mav svg{display:block;width:100%}
+.err{color:var(--red);font-weight:500}
+.lb{display:grid;gap:5px}input[type=range]{width:100%;height:44px;accent-color:var(--redbg)}input[type=checkbox]{width:22px;height:22px;accent-color:var(--redbg)}.ck{display:flex;gap:10px;align-items:center;min-height:44px}
+</style>
+<script src="supabase.js"></script><script src="config.js"></script><script src="cloud.js"></script><script src="i18n.js"></script><script src="app.js"></script>
+</body></html>
