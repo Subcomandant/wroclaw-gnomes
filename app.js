@@ -449,14 +449,15 @@ $('zin').onclick=()=>zoom(1.6);$('zout').onclick=()=>zoom(1/1.6);$('home').oncli
 // Геолокация работает только на собственном домене; внутри Claude точку ставят вручную.
 let geo='',geoT=0,seeking=false,watch=null;const say=(m,ms)=>{geo=m;clearTimeout(geoT);if(ms)geoT=setTimeout(()=>{geo='';render()},ms);render()};
 // Сначала точное место; если спутники молчат, хватит и приблизительного. Отказ отличаем от плохого сигнала.
-const locate=()=>new Promise(done=>{const ask=(fine,ms,fail)=>navigator.geolocation.getCurrentPosition(p=>done({at:toXY(p.coords.latitude,p.coords.longitude)}),e=>e.code==1?done({no:1}):fail(),{enableHighAccuracy:fine,timeout:ms,maximumAge:fine?10000:120000});ask(true,10000,()=>ask(false,10000,()=>done({})))});
+const locate=()=>new Promise(done=>{const ask=(fine,ms,fail)=>navigator.geolocation.getCurrentPosition(p=>done({at:toXY(p.coords.latitude,p.coords.longitude),near:p.coords.accuracy}),e=>e.code==1?done({no:1}):fail(),{enableHighAccuracy:fine,timeout:ms,maximumAge:fine?10000:120000});ask(true,10000,()=>ask(false,10000,()=>done({})))});
 const AWAY=15000,follow=()=>{if(watch!=null||document.hidden)return;watch=navigator.geolocation.watchPosition(p=>{const at=toXY(p.coords.latitude,p.coords.longitude);if(near(...at,1)[0]?.[0]<AWAY){me=at;dirty()}},()=>{},{enableHighAccuracy:true,maximumAge:5000})};
 let following=false;document.addEventListener('visibilitychange',()=>{if(document.hidden){if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null}else if(following)follow()});
 $('me').onclick=async()=>{const hand=m=>{geo=m||'';clearTimeout(geoT);mode='me';if(!wide()&&tab!='route'||pend)tab='map';render()};if(window.claude||!navigator.geolocation)return hand();if(seeking)return;
   seeking=true;say('Определяю, где ты…');const l=await locate();seeking=false;
   if(!l.at)return hand(l.no?'Телефон не разрешил сайту узнать, где ты. Разреши геолокацию в настройках браузера.':'Не удалось поймать сигнал. Попробуй ещё раз.');
-  const d=near(...l.at,1)[0]?.[0]??0;if(d>AWAY){pend=null;mode=null;fly(-1240,-330,wide()?1.6:1.1);return say('Ты сейчас не во Вроцлаве, поэтому показываю центр города.',9000)}
-  geo='';me=l.at;following=true;follow();if(arrived())return;mode=null;fly(...me,2.2);render()};
+  const d=near(...l.at,1)[0]?.[0]??0;// Компьютер часто узнаёт место по интернету и ошибается на целые города, поэтому точку можно поставить рукой.
+  if(d>AWAY){fly(-1240,-330,wide()?1.6:1.1);return hand('Устройство показывает место далеко от Вроцлава.')}
+  geo='';me=l.at;following=true;follow();if(arrived())return;mode=null;fly(...me,l.near>1000?.5:2.2);if(l.near>300)return say(t('Место примерное, ошибка до {d}.',{d:km(l.near)}),9000);render()};
 function size(){const r=M.getBoundingClientRect();W=r.width;H=r.height;dpr=devicePixelRatio||1;over.width=W*dpr;over.height=H*dpr;const w=wide()?$('side'):M;if(sheet.parentNode!=w){w.append(sheet);render()}dirty(true)}
 $('meb').setAttribute('aria-label',t('Мой профиль'));$('lang').onchange=e=>{window.I18N.set(e.target.value);$('meb').setAttribute('aria-label',t('Мой профиль'));render()};
 const ro=new ResizeObserver(size);ro.observe(M);const re=()=>{colors();dirty(true)};new MutationObserver(re).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',re);document.fonts?.ready.then(()=>dirty(true));colors();
