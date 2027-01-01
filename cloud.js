@@ -11,8 +11,8 @@ async function own(){const u=api.user.id,[h,pr,f,p,r,g]=await Promise.all([ok(q(
   const F={},R={},C={};f.forEach(x=>F[x.gnome_id]={date:x.found_on,note:x.note,photos:[]});api.status={};p.forEach(x=>{api.status['s:'+x.path]=x.status;F[x.gnome_id]?.photos.push('s:'+x.path)});r.forEach(x=>R[x.id]={n:x.name,ids:x.ids});g.forEach(x=>C[x.id]={n:x.name,x:x.x,y:x.y,mine:1});
   row=!!h;A.own(F,R,C,h&&{n:h.name,a:h.avatar,m:h.made,f:pr?.favs||[],g:pr?.games||[]});if(!h)await api.me(A.me());
   api.admin=!!await ok(c.rpc('gnome_is_admin'));api.free=api.admin||(await c.rpc('gnome_publishes').then(r=>r.data,()=>false))===true;if(api.admin)await review()}
-// Своё администратор публикует сразу. Если не вышло, оно просто останется на проверке.
-const live=async(t,id)=>{if(api.admin)await q(t).update({status:'approved'}).eq('id',id).then(()=>{},()=>{})};
+// Своё администратор и доверенные авторы публикуют сразу. Если не вышло, оно просто останется на проверке.
+const live=async(t,id)=>{if(api.free)await c.rpc('gnome_go_live',{what:t,item:id}).then(()=>{},()=>{})};
 async function review(){const[p,g]=await Promise.all([ok(q('photos').select('id,gnome_id,path').eq('status','pending').limit(100)),ok(q('added').select('id,name,x,y').eq('status','pending').limit(100))]);api.queue={photos:p,added:g}}
 Object.assign(api,{
 async init(a){A=a;const{data:{session}}=await c.auth.getSession();api.user=session?.user||null;await Promise.all([pub(),api.user&&own()])},
