@@ -168,7 +168,7 @@ over.onpointerup=over.onpointercancel=e=>{const one=P.size==1;P.delete(e.pointer
 over.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018)),e.offsetX,e.offsetY)},{passive:false});
 over.onkeydown=e=>{const d=80/V.s,k={ArrowLeft:[-d,0],ArrowRight:[d,0],ArrowUp:[0,d],ArrowDown:[0,-d]}[e.key];if(k){V.x+=k[0];V.y+=k[1];clamp();dirty();e.preventDefault()}else if(e.key=='+'||e.key=='=')zoom(1.4);else if(e.key=='-')zoom(1/1.4)};
 function tap(x,y){const w=[(x-W/2)/V.s+V.x,V.y-(y-H/2)/V.s];
-  if(mode=='me'){me=w;mode=null;if(arrived())return;render();return}
+  if(mode=='me'){me=w;mode=null;geo='';if(arrived())return;render();return}
   if(mode=='new'){draft.x=Math.round(w[0]*10)/10;draft.y=Math.round(w[1]*10)/10;mode=null;tab='find';render();return}
   let b=null,bd=1e9;for(const d of drawn){const k=Math.hypot(d.x-x,d.y-y);if(k<Math.max(24,d.r+6)&&k<bd){bd=k;b=d}}
   if(!b){if(sel){sel=null;if(tab=='card')tab=route?.game?'duel':route?'route':'map';render()}return}
@@ -251,8 +251,8 @@ $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
   render()};
 function spot(d,at){if(d.id)return;const l=near(...at,4);d.near=l.filter(a=>a[0]<250);d.far=false;if(d.near.length){d.isNew=false;d.id=d.near[0][1].id;sel=d.id;show(BY[sel])}else{d.far=true;if(l[0]?.[0]<15000){d.isNew=true;d.x=at[0];d.y=at[1]}}}
 async function whereAmI(d){if(window.claude||!navigator.geolocation)return render();d.seek=true;d.lost=false;render();
-  const at=await new Promise(r=>navigator.geolocation.getCurrentPosition(p=>r(toXY(p.coords.latitude,p.coords.longitude)),()=>r(null),{enableHighAccuracy:true,timeout:12000,maximumAge:10000}));
-  d.seek=false;if(draft!==d)return;if(at){me=at;spot(d,at)}else d.lost=true;render()}
+  const{at}=await locate();
+  d.seek=false;if(draft!==d)return;if(at){if(near(...at,1)[0]?.[0]<AWAY)me=at;spot(d,at)}else d.lost=true;render()}
 const newFind=id=>{draft={id:id||null,date:today(),note:'',q:''};tab='find';sel=id||null;mode=null;render()};
 async function submit(){const d=draft;if(d.busy)return;d.err='';
   if(d.isNew&&d.x==null){d.err='Укажи место на карте.';return render()}if(!d.isNew&&!d.id){d.err='Выбери гнома: из списка или прямо на карте.';return render()}
@@ -400,7 +400,7 @@ function render(){
   const v=mode=='me'||mode=='new'?(wide()?`<div class="col"><h3>${t(HINT[mode])}</h3></div>`:''):(views[tab]||views.map)(),top=sheet.scrollTop,k=tab+(tab=='card'?sel:'')+mode;
   sheet.innerHTML=v;sheet.hidden=!v;sheet.classList.toggle('tall',!wide()&&['routes','list','album','me','rank','lab'].includes(tab)&&!mode);sheet.scrollTop=k==last?top:0;last=k;fillPhotos(sheet);
   document.querySelectorAll('nav [data-t]').forEach(b=>b.setAttribute('aria-current',b.dataset.t==({route:'routes',duel:'routes',card:'map'}[tab]||tab)));
-  $('hint').innerHTML=HINT[mode]?`<div>${t(HINT[mode])}<button data-a="unmode">${t('Отмена')}</button></div>`:S.msg?`<div>${esc(t(S.msg))}</div>`:'';dirty()}
+  $('hint').innerHTML=mode=='me'&&geo?`<div><span>${esc(t(geo))} ${t(HINT.me)}</span><button data-a="unmode">${t('Отмена')}</button></div>`:geo?`<div role="status">${esc(t(geo))}</div>`:HINT[mode]?`<div>${t(HINT[mode])}<button data-a="unmode">${t('Отмена')}</button></div>`:S.msg?`<div>${esc(t(S.msg))}</div>`:'';dirty()}
 function sync(){if(!G.length)return;G=G.filter(g=>!g.c);for(const k in BY)if(BY[k].c)delete BY[k];
   for(const[id,c]of Object.entries(S.custom)){const x=+c.x,y=+c.y;if(!isFinite(x+y))continue;const g={id,n:String(c.n||''),x,y,s:'',c:1};G.push(g);BY[id]=g}
   if(sel&&!BY[sel])sel=null;if(route)route.ids=route.ids.filter(i=>BY[i]);
@@ -439,7 +439,7 @@ async quick(){const id=sel;note='';try{await save('finds',id,{date:today(),note:
 async unfind(){if(confirmDel!=sel){confirmDel=sel;return render()}confirmDel='';note='';try{await save('finds',sel,null)}catch(e){note=e?.message||t('Не получилось. Попробуй ещё раз.')}render()},
 async delg(){if(confirmDel!='g'+sel){confirmDel='g'+sel;return render()}const id=sel;confirmDel='';try{if(S.finds[id])await save('finds',id,null);await save('custom',id,null);sel=null;tab='map'}catch(e){note=e?.message||t('Не получилось. Попробуй ещё раз.')}render()},
 choose(id){draft.id=id;sel=id;render();show(BY[id])},unchoose(){draft.id=null;draft.near=null;sel=null;render()},here(){whereAmI(draft)},isnew(){draft.isNew=true;draft.near=null;render()},isold(){draft.isNew=false;render()},where(){mode='new';render()},
-cancel(){draft=null;tab=sel?'card':route?.game?'duel':route?'route':'map';render()},submit,unmode(){mode=null;pend=null;render()},flt(k){flt=k;render()},more(){more+=100;render()}};
+cancel(){draft=null;tab=sel?'card':route?.game?'duel':route?'route':'map';render()},submit,unmode(){mode=null;geo='';pend=null;render()},flt(k){flt=k;render()},more(){more+=100;render()}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act[b.dataset.a](b.dataset.id)});
 document.querySelectorAll('nav [data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;if(tab=='routes'&&route&&!mode)tab=route.game?'duel':'route';if(mode){if(mode=='pick')route=null;mode=null}if(tab!='route')sel=null;if(['photo','fav'].includes(flt)&&tab!='list')flt='all';confirmDel='';render()});
 $('meb').onclick=()=>{if(mode=='pick')route=null;mode=null;sel=null;tab='me';render()};
@@ -447,7 +447,16 @@ $('add').onclick=()=>{if(draft){tab='find';render()}else newFind(tab=='card'&&BY
 sheet.addEventListener('input',e=>{const t=e.target,v=t.value;switch(t.id){case'q':q=v;more=60;$('res').innerHTML=res();fillPhotos($('res'));break;case'dq':draft.q=v;$('dres').innerHTML=dres();break;case'dname':draft.name=v;break;case'ddate':draft.date=v;break;case'dnote':draft.note=v;break;case'gfrom':gen.from=v;break;case'labn':lab.n=v.trim().slice(0,30);break;case'mname':ME.n=v.trim().slice(0,30);$('mnm').textContent=ME.n;saveMe();break;case'dn':duel.n=+v;$('dnv').textContent=v;break;case'dcode':duel.code=v;break;case'gn':gen.n=+v;$('gnv').textContent=v;break;case'gleft':gen.left=t.checked}});
 $('zin').onclick=()=>zoom(1.6);$('zout').onclick=()=>zoom(1/1.6);$('home').onclick=()=>fly(-1240,-330,wide()?1.6:1.1);
 // Геолокация работает только на собственном домене; внутри Claude точку ставят вручную.
-$('me').onclick=()=>{const hand=()=>{mode='me';if(!wide()&&tab!='route'||pend)tab='map';render()};if(window.claude||!navigator.geolocation)return hand();navigator.geolocation.getCurrentPosition(p=>{me=toXY(p.coords.latitude,p.coords.longitude);if(arrived())return;fly(...me,2.2);render()},hand,{enableHighAccuracy:true,timeout:8000})};
+let geo='',geoT=0,seeking=false,watch=null;const say=(m,ms)=>{geo=m;clearTimeout(geoT);if(ms)geoT=setTimeout(()=>{geo='';render()},ms);render()};
+// Сначала точное место; если спутники молчат, хватит и приблизительного. Отказ отличаем от плохого сигнала.
+const locate=()=>new Promise(done=>{const ask=(fine,ms,fail)=>navigator.geolocation.getCurrentPosition(p=>done({at:toXY(p.coords.latitude,p.coords.longitude)}),e=>e.code==1?done({no:1}):fail(),{enableHighAccuracy:fine,timeout:ms,maximumAge:fine?10000:120000});ask(true,10000,()=>ask(false,10000,()=>done({})))});
+const AWAY=15000,follow=()=>{if(watch!=null||document.hidden)return;watch=navigator.geolocation.watchPosition(p=>{const at=toXY(p.coords.latitude,p.coords.longitude);if(near(...at,1)[0]?.[0]<AWAY){me=at;dirty()}},()=>{},{enableHighAccuracy:true,maximumAge:5000})};
+let following=false;document.addEventListener('visibilitychange',()=>{if(document.hidden){if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null}else if(following)follow()});
+$('me').onclick=async()=>{const hand=m=>{geo=m||'';clearTimeout(geoT);mode='me';if(!wide()&&tab!='route'||pend)tab='map';render()};if(window.claude||!navigator.geolocation)return hand();if(seeking)return;
+  seeking=true;say('Определяю, где ты…');const l=await locate();seeking=false;
+  if(!l.at)return hand(l.no?'Телефон не разрешил сайту узнать, где ты. Разреши геолокацию в настройках браузера.':'Не удалось поймать сигнал. Попробуй ещё раз.');
+  const d=near(...l.at,1)[0]?.[0]??0;if(d>AWAY){pend=null;mode=null;fly(-1240,-330,wide()?1.6:1.1);return say('Ты сейчас не во Вроцлаве, поэтому показываю центр города.',9000)}
+  geo='';me=l.at;following=true;follow();if(arrived())return;mode=null;fly(...me,2.2);render()};
 function size(){const r=M.getBoundingClientRect();W=r.width;H=r.height;dpr=devicePixelRatio||1;over.width=W*dpr;over.height=H*dpr;const w=wide()?$('side'):M;if(sheet.parentNode!=w){w.append(sheet);render()}dirty(true)}
 $('meb').setAttribute('aria-label',t('Мой профиль'));$('lang').onchange=e=>{window.I18N.set(e.target.value);$('meb').setAttribute('aria-label',t('Мой профиль'));render()};
 const ro=new ResizeObserver(size);ro.observe(M);const re=()=>{colors();dirty(true)};new MutationObserver(re).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',re);document.fonts?.ready.then(()=>dirty(true));colors();
